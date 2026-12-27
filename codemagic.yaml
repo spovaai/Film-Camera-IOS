@@ -1,0 +1,33 @@
+workflows:
+  film-camera-ios:
+    name: Build Film Camera IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Cek Xcode & Metal Toolchain
+        script: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -downloadComponent MetalToolchain || true
+      - name: Build Unsigned .app & Package IPA
+        script: |
+          set -euo pipefail
+          xcodebuild \
+            -project "Film Camera.xcodeproj" \
+            -scheme "Film Camera" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build
+          mkdir -p Payload
+          cp -r "build/Build/Products/Release-iphoneos/Film Camera.app" Payload/
+          ls -lh "Payload/Film Camera.app/"
+          zip -r FilmCamera.ipa Payload
+    artifacts:
+      - FilmCamera.ipa
+      
